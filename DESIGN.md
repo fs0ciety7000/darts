@@ -4,8 +4,18 @@ Statut : ébauche, à valider. Maquettes : https://claude.ai/artifact/4HtQeJpzBS
 
 ## Idée
 
-Le score se lit de loin et se saisit d'un doigt. Un seul élément domine chaque écran ; en partie, c'est le reste de
-la personne qui joue, sur un grand champ vert. Le reste est noir sur blanc.
+Le score se lit de loin et se saisit d'un doigt. En partie, l'écran est un tableau : une ligne par tour, une colonne
+par joueur, le reste en grand en tête. La colonne de la personne qui joue a une tête verte ; le reste est noir sur
+blanc.
+
+## Partie X01
+
+- Le premier à zéro gagne, sur n'importe quelle fléchette (pas de sortie double). Au-delà de zéro, le tour ne compte
+  pas. Un reste de 1 est jouable. Les autres continuent pour les places.
+- Saisie au choix : par fléchette (pavé 1 à 20, Double et Triple à la demande) ou total du tour (0 à 180, totaux
+  impossibles refusés). Le passage au joueur suivant est automatique.
+- Toucher une case du tableau corrige ce tour ; les restes se recalculent.
+- Tablette et grand écran : tableau et pavé côte à côte. Téléphone : tableau au-dessus du pavé.
 
 ## Couleurs
 
@@ -25,8 +35,8 @@ Pas de couleur par joueur : un joueur est identifié par son nom et sa place.
 
 ## Typographie
 
-Atkinson Hyperlegible Next (400, 600, 800), auto-hébergée. Texte 17 px, minimum 14 px. Score : 176 px sur téléphone,
-35vw sur grand écran.
+Atkinson Hyperlegible Next (400, 600, 800), auto-hébergée. Texte 17 px, minimum 14 px. Restes : 40 px sur téléphone,
+7,4vw sur grand écran.
 
 ## Règles
 
@@ -41,4 +51,4 @@ Atkinson Hyperlegible Next (400, 600, 800), auto-hébergée. Texte 17 px, minimu
 
 ## À dessiner
 
-Shanghai en partie, Cricket à plus de 3 joueurs, dépassement (bust), saisie d'une volée en total, historique complet.
+Shanghai en partie, Cricket à plus de 3 joueurs, X01 à plus de 4 joueurs, historique complet.
