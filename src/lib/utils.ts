@@ -45,6 +45,3 @@ export function formatDuration(startedAt: Date | string, endedAt: Date | string 
 export function getModeLabel(mode: string) {
   return GAME_MODES[mode as GameMode]?.label ?? mode;
 }
-
-export const PODIUM_MEDALS = ['🥇', '🥈', '🥉'];
-export const PODIUM_COLORS = ['#eab308', '#94a3b8', '#a16207'];

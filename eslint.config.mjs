@@ -20,6 +20,8 @@ const eslintConfig = [
       "next-env.d.ts",
       "drizzle/**",
     ],
+  },
+  {
     rules: {
       // Game components use intentional dependency patterns for score tracking
       "react-hooks/exhaustive-deps": "warn",

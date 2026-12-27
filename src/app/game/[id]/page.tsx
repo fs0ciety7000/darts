@@ -1,140 +1,107 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { useRouter, useParams } from 'next/navigation';
-import { motion } from 'framer-motion';
-import { Target, RotateCcw, Home, Hash, Crosshair, ArrowUpRight } from 'lucide-react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { Target } from 'lucide-react';
 import { X01Board } from '@/components/game/X01Board';
 import { CricketBoard } from '@/components/game/CricketBoard';
 import { ShanghaiBoard } from '@/components/game/ShanghaiBoard';
-import { Button } from '@/components/ui/button';
+import { PodiumReveal } from '@/components/game/PodiumReveal';
+import { buttonVariants } from '@/components/ui/button-variants';
+import type { RankedPlayer } from '@/lib/game';
+import { getModeLabel } from '@/lib/utils';
 
 interface GamePlayer {
   playerName: string;
   color: string;
   order: number;
+  finishPosition: number | null;
+  finalScore: number | null;
 }
 
 interface GameData {
   id: string;
   mode: string;
-  config: Record<string, unknown>;
+  config: { startScore?: number; outRule?: string };
   status: string;
   players: GamePlayer[];
 }
 
 export default function GamePage() {
-  const params = useParams();
-  const router = useRouter();
-  const gameId = params.id as string;
-
+  const { id: gameId } = useParams<{ id: string }>();
   const [game, setGame] = useState<GameData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [gameKey] = useState(0); // key for potential future board re-mount
+  const [failed, setFailed] = useState(false);
+  const [result, setResult] = useState<RankedPlayer[] | null>(null);
 
   useEffect(() => {
     fetch(`/api/games/${gameId}`)
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.error) throw new Error(data.error);
-        setGame(data);
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
       })
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
+      .then((data: GameData) => {
+        setGame(data);
+        if (data.status === 'completed') {
+          setResult(
+            data.players
+              .filter((p) => p.finishPosition !== null)
+              .sort((a, b) => a.finishPosition! - b.finishPosition!)
+              .map((p) => ({ name: p.playerName, color: p.color, position: p.finishPosition!, score: p.finalScore ?? 0 }))
+          );
+        }
+      })
+      .catch(() => setFailed(true));
   }, [gameId]);
 
-  function handleRestart() {
-    router.push('/game/new');
-  }
-
-  if (loading) {
+  if (failed || !game) {
     return (
-      <div className="flex h-screen items-center justify-center">
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-          className="h-10 w-10 rounded-full border-4 border-zinc-700 border-t-accent"
-        />
-      </div>
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
+        {failed ? (
+          <>
+            <h1 className="text-2xl font-bold">Partie introuvable</h1>
+            <p className="text-muted">Elle a été supprimée, ou la connexion a échoué.</p>
+            <Link href="/" className={buttonVariants({ variant: 'primary' })}>Retour à l&apos;accueil</Link>
+          </>
+        ) : (
+          <p role="status" className="text-muted">Chargement de la partie…</p>
+        )}
+      </main>
     );
   }
 
-  if (error || !game) {
-    return (
-      <div className="flex h-screen flex-col items-center justify-center gap-4">
-        <p className="text-red-400 font-bold">{error || 'Partie introuvable'}</p>
-        <Button onClick={() => router.push('/')} variant="outline">
-          <Home className="h-4 w-4" /> Accueil
-        </Button>
-      </div>
-    );
-  }
-
-  const players = game.players
+  const players = [...game.players]
     .sort((a, b) => a.order - b.order)
     .map((p) => ({ name: p.playerName, color: p.color }));
-
-  const modeIcon = {
-    X01: <Hash className="h-5 w-5" />,
-    CRICKET: <Crosshair className="h-5 w-5" />,
-    SHANGHAI: <ArrowUpRight className="h-5 w-5" />,
-  }[game.mode] ?? null;
+  const outRule = game.config.outRule === 'single' ? 'single' : 'double';
+  const board = { players, gameId, onSaved: setResult };
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden p-3 gap-3">
-      {/* Header */}
-      <header className="flex items-center gap-4 rounded-xl border border-zinc-800 bg-zinc-900 px-5 py-3 shadow-2xl flex-shrink-0">
-        <button onClick={() => router.push('/')} className="flex items-center gap-2 text-white font-black text-xl tracking-tighter italic">
-          <Target className="h-6 w-6 text-zinc-400" />
-          Darts OCC
-        </button>
-
-        <div className="h-6 w-px bg-zinc-700" />
-
-        <div className="flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 font-bold text-sm text-white">
-          {modeIcon}
-          {game.mode}
-          {game.mode === 'X01' && (
-            <span className="text-zinc-400 font-mono">
-              · {(game.config as { startScore?: number }).startScore ?? 501}
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2 ml-1">
-          {players.map((p) => (
-            <div key={p.name} className="flex items-center gap-1.5">
-              <div className="h-3 w-3 rounded-full" style={{ backgroundColor: p.color }} />
-              <span className="text-sm font-semibold text-zinc-300">{p.name}</span>
-            </div>
-          ))}
-        </div>
-
-        <div className="ml-auto flex gap-2">
-          <Button variant="destructive" size="sm" onClick={handleRestart}>
-            <RotateCcw className="h-4 w-4" /> Nouvelle partie
-          </Button>
-        </div>
+    <div className="mx-auto max-w-6xl p-4 sm:p-6">
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-x-4">
+        <Link href="/" className="flex h-11 items-center gap-2 text-xl font-bold">
+          <Target className="h-6 w-6 text-primary" aria-hidden /> Darts OCC
+        </Link>
+        <p className="text-muted">
+          <span className="font-semibold text-ink">
+            {getModeLabel(game.mode)}
+            {game.mode === 'X01' && ` ${game.config.startScore ?? 501}`}
+          </span>
+          {game.mode === 'X01' && (outRule === 'double' ? ', sortie double' : ', sortie libre')}
+        </p>
       </header>
 
-      {/* Game board */}
-      <div className="flex-1 overflow-hidden min-h-0">
-        {game.mode === 'X01' && (
-          <X01Board
-            key={gameKey}
-            players={players}
-            startScore={(game.config as { startScore?: number }).startScore ?? 501}
-            gameId={gameId}
-            onRestart={handleRestart}
-          />
+      <main>
+        {result?.length ? (
+          <PodiumReveal ranking={result} mode={game.mode} />
+        ) : (
+          <>
+            <h1 className="sr-only">Partie de {getModeLabel(game.mode)}</h1>
+            {game.mode === 'X01' && <X01Board {...board} startScore={game.config.startScore ?? 501} outRule={outRule} />}
+            {game.mode === 'CRICKET' && <CricketBoard {...board} />}
+            {game.mode === 'SHANGHAI' && <ShanghaiBoard {...board} />}
+          </>
         )}
-        {game.mode === 'CRICKET' && (
-          <CricketBoard key={gameKey} players={players} gameId={gameId} onRestart={handleRestart} />
-        )}
-        {game.mode === 'SHANGHAI' && (
-          <ShanghaiBoard key={gameKey} players={players} gameId={gameId} onRestart={handleRestart} />
-        )}
-      </div>
+      </main>
     </div>
   );
 }
