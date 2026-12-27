@@ -1,211 +1,64 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Trophy, Home, BarChart3, RotateCcw } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { motion, MotionConfig } from 'framer-motion';
+import { Avatar } from '@/components/ui/player';
+import { buttonVariants } from '@/components/ui/button-variants';
+import { cn } from '@/lib/utils';
+import type { RankedPlayer } from '@/lib/game';
 
-interface PodiumPlayer {
-  name: string;
-  color: string;
-  position: number; // 1, 2, 3
-  score: number | string;
-}
+const STEP_HEIGHTS = ['h-40', 'h-28', 'h-20'];
+const STEP_ORDER = ['order-2', 'order-1', 'order-3'];
 
-interface PodiumRevealProps {
-  players: PodiumPlayer[];
-  gameId: string;
-  onRestart: () => void;
-}
-
-const MEDALS = ['🥇', '🥈', '🥉'];
-const PODIUM_COLORS = ['#eab308', '#94a3b8', '#a16207'];
-
-// Confetti particle
-function Particle({ delay }: { delay: number }) {
-  const colors = ['#eab308', '#4ade80', '#38bdf8', '#f97316', '#a855f7', '#f472b6'];
-  const color = colors[Math.floor(Math.random() * colors.length)];
-  const x = Math.random() * 100;
-  const rotate = Math.random() * 360;
-  const size = Math.random() * 8 + 4;
+export function PodiumReveal({ ranking, mode }: { ranking: RankedPlayer[]; mode: string }) {
+  const unit = mode === 'X01' ? 'restants' : 'points';
+  const rest = ranking.slice(3);
 
   return (
-    <motion.div
-      className="absolute top-0 rounded-sm"
-      style={{ left: `${x}%`, width: size, height: size, backgroundColor: color, rotate }}
-      initial={{ y: -20, opacity: 1 }}
-      animate={{
-        y: '110vh',
-        rotate: rotate + 720,
-        opacity: [1, 1, 0],
-      }}
-      transition={{ duration: 3 + Math.random() * 2, delay, ease: 'easeIn' }}
-    />
-  );
-}
-
-export function PodiumReveal({ players, gameId, onRestart }: PodiumRevealProps) {
-  const router = useRouter();
-  const [showConfetti, setShowConfetti] = useState(false);
-
-  useEffect(() => {
-    const t = setTimeout(() => setShowConfetti(true), 1200);
-    return () => clearTimeout(t);
-  }, []);
-
-  // Sort and pick top 3
-  const sorted = [...players].sort((a, b) => a.position - b.position).slice(0, 3);
-
-  // Podium display order: 2nd (left), 1st (center), 3rd (right)
-  const podiumOrder = [
-    sorted.find((p) => p.position === 2),
-    sorted.find((p) => p.position === 1),
-    sorted.find((p) => p.position === 3),
-  ].filter(Boolean) as PodiumPlayer[];
-
-  const winner = sorted[0];
-
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-black/95 backdrop-blur-md"
-    >
-      {/* Confetti */}
-      {showConfetti && (
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          {Array.from({ length: 60 }).map((_, i) => (
-            <Particle key={i} delay={i * 0.05} />
-          ))}
-        </div>
-      )}
-
-      {/* Radial glow behind winner */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background: `radial-gradient(circle at 50% 60%, ${winner?.color ?? '#eab308'}20 0%, transparent 60%)`,
-        }}
-      />
-
-      {/* Header */}
-      <motion.div
-        initial={{ y: -50, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
-        className="mb-10 flex flex-col items-center gap-2"
-      >
-        <motion.div
-          animate={{ scale: [1, 1.15, 1], rotate: [-3, 3, -3] }}
-          transition={{ duration: 2, repeat: Infinity }}
-        >
-          <Trophy className="h-14 w-14 text-yellow-400 drop-shadow-[0_0_20px_rgba(250,204,21,0.8)]" />
-        </motion.div>
-        <h1 className="text-5xl font-black uppercase tracking-tighter text-white">
-          Partie terminée !
+    <MotionConfig reducedMotion="user">
+      <section className="mx-auto max-w-2xl py-8 text-center">
+        <h1 className="text-4xl font-bold text-balance sm:text-5xl">
+          {ranking[0].name} remporte la partie
         </h1>
-        {winner && (
-          <motion.p
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.8 }}
-            className="text-2xl font-bold"
-            style={{ color: winner.color }}
-          >
-            🏆 {winner.name} remporte la victoire !
-          </motion.p>
-        )}
-      </motion.div>
 
-      {/* Podium */}
-      <div className="flex items-end justify-center gap-2 px-8">
-        {podiumOrder.map((player, displayIdx) => {
-          const realPos = player.position;
-          const posIdx = realPos - 1; // 0-based for arrays
-          const podiumHeights = [160, 110, 80]; // px
-          const height = podiumHeights[posIdx];
-
-          return (
-            <div key={player.name} className="flex flex-col items-center gap-3">
-              {/* Player card above podium */}
-              <motion.div
-                initial={{ y: -80, opacity: 0, scale: 0.5 }}
-                animate={{ y: 0, opacity: 1, scale: 1 }}
-                transition={{
-                  delay: 0.5 + posIdx * 0.15,
-                  type: 'spring',
-                  stiffness: 200,
-                  damping: 18,
-                }}
-                className="flex flex-col items-center gap-2"
-              >
-                {/* Medal */}
-                <span className="text-4xl drop-shadow-lg">{MEDALS[posIdx]}</span>
-
-                {/* Avatar */}
-                <div
-                  className="flex h-16 w-16 items-center justify-center rounded-full text-2xl font-black text-black shadow-2xl ring-4 ring-white/20"
-                  style={{
-                    backgroundColor: player.color,
-                    boxShadow: `0 0 30px ${player.color}60`,
-                  }}
-                >
-                  {player.name.charAt(0).toUpperCase()}
-                </div>
-
-                {/* Name */}
-                <div className="max-w-[120px] text-center">
-                  <p className="text-lg font-black text-white leading-tight">{player.name}</p>
-                  <p className="font-mono text-sm font-bold text-zinc-400">{player.score}</p>
-                </div>
-              </motion.div>
-
-              {/* Podium block */}
+        <ol className="mt-12 flex items-end justify-center gap-2 sm:gap-4">
+          {ranking.slice(0, 3).map((p, i) => (
+            <li key={i} className={cn('flex w-28 min-w-0 flex-col items-center sm:w-40', STEP_ORDER[i])}>
+              <Avatar name={p.name} color={p.color} className="h-14 w-14 text-xl" />
+              <p className="mt-2 w-full truncate font-semibold">{p.name}</p>
+              <p className="mb-3 text-sm text-muted tabular-nums">{p.score} {unit}</p>
               <motion.div
                 initial={{ scaleY: 0 }}
                 animate={{ scaleY: 1 }}
-                transition={{
-                  delay: 0.3 + posIdx * 0.15,
-                  duration: 0.6,
-                  ease: 'easeOut',
-                }}
-                style={{
-                  height,
-                  transformOrigin: 'bottom',
-                  backgroundColor: PODIUM_COLORS[posIdx],
-                  boxShadow: `0 -8px 40px ${PODIUM_COLORS[posIdx]}40`,
-                }}
-                className="w-32 rounded-t-xl flex items-start justify-center pt-3"
+                transition={{ duration: 0.5, delay: (2 - i) * 0.2, ease: [0.16, 1, 0.3, 1] }}
+                className={cn(
+                  'flex w-full origin-bottom items-start justify-center rounded-t-xl pt-4',
+                  STEP_HEIGHTS[i],
+                  i === 0 ? 'bg-primary text-on-primary' : 'bg-raised'
+                )}
               >
-                <span className="text-3xl font-black text-black/70">
-                  {realPos}
-                </span>
+                <span className="score text-5xl">{p.position}</span>
               </motion.div>
-            </div>
-          );
-        })}
-      </div>
+            </li>
+          ))}
+        </ol>
 
-      {/* Actions */}
-      <motion.div
-        initial={{ y: 40, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ delay: 1.5 }}
-        className="mt-10 flex flex-wrap items-center justify-center gap-3"
-      >
-        <Button variant="ghost" size="lg" onClick={() => router.push('/')}>
-          <Home className="h-5 w-5" />
-          Accueil
-        </Button>
-        <Button variant="ghost" size="lg" onClick={() => router.push('/history')}>
-          <BarChart3 className="h-5 w-5" />
-          Historique
-        </Button>
-        <Button variant="primary" size="lg" onClick={onRestart}>
-          <RotateCcw className="h-5 w-5" />
-          Rejouer
-        </Button>
-      </motion.div>
-    </motion.div>
+        {rest.length > 0 && (
+          <ol start={4} className="rounded-b-xl bg-surface px-5 text-left">
+            {rest.map((p) => (
+              <li key={p.position} className="flex gap-3 border-b border-line py-3 last:border-0">
+                <span className="text-muted tabular-nums">{p.position}.</span>
+                <span className="flex-1 font-semibold">{p.name}</span>
+                <span className="text-muted tabular-nums">{p.score} {unit}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+
+        <div className="mt-10 flex flex-wrap justify-center gap-2">
+          <Link href="/game/new" className={buttonVariants({ variant: 'primary', size: 'lg' })}>Nouvelle partie</Link>
+          <Link href="/leaderboard" className={buttonVariants({ variant: 'outline', size: 'lg' })}>Voir le classement</Link>
+        </div>
+      </section>
+    </MotionConfig>
   );
 }

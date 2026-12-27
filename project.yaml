@@ -1,0 +1,5 @@
+name: darts-occ
+size: S
+size_reason: scores entre amis, aucun compte, données non sensibles
+mode: fast
+stack: nextjs neon drizzle
